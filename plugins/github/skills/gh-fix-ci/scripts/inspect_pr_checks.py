@@ -40,6 +40,15 @@ FAILURE_MARKERS = (
     "segmentation fault",
 )
 
+ACTIONABLE_FAILURE_MARKERS = (
+    "failure/error:",
+    "failed examples:",
+    "failures:",
+    "traceback (most recent call last)",
+    "assertionerror",
+    "segmentation fault",
+)
+
 DEFAULT_MAX_LINES = 160
 DEFAULT_CONTEXT_LINES = 30
 PENDING_LOG_MARKERS = (
@@ -442,10 +451,11 @@ def extract_failure_snippet(log_text: str, max_lines: int, context: int) -> str:
 
 
 def find_failure_index(lines: Sequence[str]) -> int | None:
-    for idx in range(len(lines) - 1, -1, -1):
-        lowered = lines[idx].lower()
-        if any(marker in lowered for marker in FAILURE_MARKERS):
-            return idx
+    for markers in (ACTIONABLE_FAILURE_MARKERS, FAILURE_MARKERS):
+        for idx in range(len(lines) - 1, -1, -1):
+            lowered = lines[idx].lower()
+            if any(marker in lowered for marker in markers):
+                return idx
     return None
 
 
