@@ -40,14 +40,14 @@ FAILURE_MARKERS = (
     "segmentation fault",
 )
 
-ACTIONABLE_FAILURE_MARKERS = (
+FAILURE_DETAIL_MARKERS = (
     "failure/error:",
-    "failed examples:",
-    "failures:",
     "traceback (most recent call last)",
     "assertionerror",
     "segmentation fault",
 )
+
+FAILURE_SECTION_MARKERS = ("failures:",)
 
 DEFAULT_MAX_LINES = 160
 DEFAULT_CONTEXT_LINES = 30
@@ -435,23 +435,21 @@ def is_zip_payload(payload: bytes) -> bool:
 
 def extract_failure_snippet(log_text: str, max_lines: int, context: int) -> str:
     lines = log_text.splitlines()
-    if not lines:
+    if not lines or max_lines <= 0:
         return ""
 
     marker_index = find_failure_index(lines)
     if marker_index is None:
         return "\n".join(lines[-max_lines:])
 
-    start = max(0, marker_index - context)
-    end = min(len(lines), marker_index + context)
-    window = lines[start:end]
-    if len(window) > max_lines:
-        window = window[-max_lines:]
-    return "\n".join(window)
+    lines_before_marker = min(context, max_lines // 2, marker_index)
+    start = marker_index - lines_before_marker
+    end = min(len(lines), start + max_lines)
+    return "\n".join(lines[start:end])
 
 
 def find_failure_index(lines: Sequence[str]) -> int | None:
-    for markers in (ACTIONABLE_FAILURE_MARKERS, FAILURE_MARKERS):
+    for markers in (FAILURE_DETAIL_MARKERS, FAILURE_SECTION_MARKERS, FAILURE_MARKERS):
         for idx in range(len(lines) - 1, -1, -1):
             lowered = lines[idx].lower()
             if any(marker in lowered for marker in markers):
